@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portal de Agendamento de Notebooks</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #F5F4F0;
+    --surface: #FFFFFF;
+    --surface2: #F0EFE9;
+    --border: rgba(0,0,0,0.10);
+    --border2: rgba(0,0,0,0.18);
+    --text: #1A1A18;
+    --text2: #6B6B65;
+    --text3: #A3A39C;
+    --green: #0F6E56;
+    --green-bg: #E1F5EE;
+    --green-border: #9FE1CB;
+    --red: #A32D2D;
+    --red-bg: #FCEBEB;
+    --red-border: #F7C1C1;
+    --blue: #185FA5;
+    --blue-bg: #E6F1FB;
+    --amber: #854F0B;
+    --amber-bg: #FAEEDA;
+    --radius: 8px;
+    --radius-lg: 12px;
+    --font: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .header-brand { display: flex; align-items: center; gap: 10px; }
+  .header-icon {
+    width: 34px; height: 34px; border-radius: var(--radius);
+    background: var(--green); display: flex; align-items: center;
+    justify-content: center; font-size: 16px;
+  }
+  .header-title { font-size: 15px; font-weight: 600; color: var(--text); }
+  .header-sub { font-size: 11px; color: var(--text2); margin-top: 1px; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .sync-badge {
+    font-size: 11px; padding: 4px 10px; border-radius: 20px;
+    font-weight: 500; display: flex; align-items: center; gap: 5px;
+  }
+  .sync-ok { background: var(--green-bg); color: var(--green); }
+  .sync-err { background: var(--red-bg); color: var(--red); }
+  .sync-loading { background: var(--surface2); color: var(--text2); }
+  .spinner {
+    width: 10px; height: 10px; border: 1.5px solid currentColor;
+    border-top-color: transparent; border-radius: 50%;
+    animation: spin .6s linear infinite; display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  select {
+    font-family: var(--font); font-size: 13px; color: var(--text);
+    background: var(--surface); border: 0.5px solid var(--border2);
+    border-radius: var(--radius); padding: 6px 10px; cursor: pointer;
+    outline: none;
+  }
+  select:focus { border-color: var(--green); }
+
+  input[type=text], input[type=number], input[type=email], textarea {
+    font-family: var(--font); font-size: 13px; color: var(--text);
+    background: var(--surface); border: 0.5px solid var(--border2);
+    border-radius: var(--radius); padding: 8px 10px; outline: none;
+    width: 100%;
+  }
+  input:focus, textarea:focus { border-color: var(--green); }
+  textarea { resize: vertical; }
+
+  button {
+    font-family: var(--font); cursor: pointer; border-radius: var(--radius);
+    font-size: 13px; transition: opacity .15s;
+  }
+  button:hover { opacity: .85; }
+
+  /* ── NAV ── */
+  .nav { display: flex; gap: 3px; padding: 16px 24px 0; flex-wrap: wrap; }
+  .tab {
+    padding: 8px 16px;
+    border-radius: var(--radius) var(--radius) 0 0;
+    border: 0.5px solid var(--border);
+    border-bottom: none;
+    font-size: 13px; cursor: pointer;
+    background: var(--surface2); color: var(--text2);
+    transition: all .15s;
+  }
+  .tab.active { background: var(--surface); color: var(--text); font-weight: 500; }
+
+  /* ── CONTENT ── */
+  .content {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    margin: 0 24px 24px;
+    border-radius: 0 var(--radius-lg) var(--radius-lg) var(--radius-lg);
+    padding: 20px;
+    min-height: 400px;
+  }
+
+  /* ── INFO CHIPS ── */
+  .info-bar { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  .chip {
+    background: var(--surface2); border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 10px 14px; flex: 1; min-width: 120px;
+  }
+  .chip .lbl { font-size: 11px; color: var(--text2); margin-bottom: 3px; }
+  .chip .val { font-size: 20px; font-weight: 600; color: var(--text); }
+  .chip .val.green { color: var(--green); }
+
+  /* ── WEEK SELECTOR ── */
+  .week-row { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .lbl-sm { font-size: 11px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+
+  /* ── GRID ── */
+  .grid-wrap { overflow-x: auto; }
+  .day-header { display: grid; grid-template-columns: 120px repeat(6,1fr); gap: 4px; margin-bottom: 4px; min-width: 700px; }
+  .dh {
+    font-size: 11px; font-weight: 500; color: var(--text2); text-align: center;
+    padding: 6px 4px; background: var(--surface2); border-radius: 4px;
+  }
+  .time-grid { display: flex; flex-direction: column; gap: 3px; min-width: 700px; }
+  .time-row { display: grid; grid-template-columns: 120px repeat(6,1fr); gap: 4px; }
+  .time-lbl { font-size: 10px; color: var(--text2); padding: 4px 2px; display: flex; align-items: center; line-height: 1.3; }
+  .cell {
+    border: 0.5px solid var(--border); border-radius: 4px; padding: 4px 6px;
+    min-height: 52px; cursor: pointer; transition: border-color .12s;
+    background: var(--surface); position: relative;
+  }
+  .cell:hover { border-color: var(--border2); background: var(--surface2); }
+  .cell.booked { background: var(--green-bg); border-color: var(--green-border); }
+  .cell.full { background: var(--red-bg); border-color: var(--red-border); cursor: default; }
+  .cell.break-row { background: var(--surface2); min-height: 22px; cursor: default; }
+  .bname { font-size: 10px; font-weight: 500; color: var(--green); line-height: 1.3; }
+  .bseg { font-size: 9px; color: var(--green); opacity: .8; }
+  .bqty { font-size: 9px; color: var(--green); }
+  .full-lbl { font-size: 9px; color: var(--red); font-weight: 500; }
+  .hint { font-size: 10px; color: var(--text3); opacity: 0; }
+  .cell:hover .hint { opacity: 1; }
+
+  /* ── MODAL ── */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.4);
+    display: flex; align-items: center; justify-content: center; z-index: 200;
+  }
+  .modal {
+    background: var(--surface); border-radius: var(--radius-lg);
+    border: 0.5px solid var(--border); padding: 24px;
+    width: 430px; max-width: 96vw; max-height: 90vh; overflow-y: auto;
+  }
+  .modal-title { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+  .modal-context {
+    font-size: 12px; color: var(--text2); margin-bottom: 14px;
+    background: var(--surface2); padding: 8px 12px; border-radius: var(--radius);
+  }
+  .form-row { margin-bottom: 12px; }
+  .form-row label { font-size: 12px; color: var(--text2); display: block; margin-bottom: 4px; }
+  .form-hint { font-size: 11px; color: var(--text3); margin-top: 3px; }
+  .combo-wrap { position: relative; }
+  .combo-list {
+    position: absolute; top: 100%; left: 0; right: 0;
+    background: var(--surface); border: 0.5px solid var(--border2);
+    border-radius: var(--radius); z-index: 300;
+    max-height: 160px; overflow-y: auto; display: none;
+    box-shadow: 0 4px 16px rgba(0,0,0,.1);
+  }
+  .combo-list.open { display: block; }
+  .combo-opt { padding: 8px 12px; font-size: 13px; cursor: pointer; }
+  .combo-opt:hover { background: var(--surface2); }
+  .btn-row { display: flex; gap: 8px; margin-top: 20px; justify-content: flex-end; flex-wrap: wrap; }
+  .btn-cancel { background: none; border: 0.5px solid var(--border2); padding: 8px 16px; color: var(--text2); }
+  .btn-save { background: var(--green); border: none; padding: 8px 18px; color: #fff; font-weight: 500; }
+  .btn-del { background: var(--red-bg); border: none; padding: 8px 16px; color: var(--red); margin-right: auto; }
+  .alert { padding: 10px 12px; border-radius: var(--radius); font-size: 12px; margin-bottom: 12px; }
+  .alert-err { background: var(--red-bg); color: var(--red); border: 0.5px solid var(--red-border); }
+  .alert-ok { background: var(--green-bg); color: var(--green); border: 0.5px solid var(--green-border); }
+
+  /* ── LIST ── */
+  .filter-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-row select { flex: 1; min-width: 130px; }
+  .view-list { display: flex; flex-direction: column; gap: 8px; }
+  .list-item {
+    background: var(--surface2); border-radius: var(--radius);
+    border: 0.5px solid var(--border); padding: 12px 14px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  }
+  .li-name { font-size: 13px; font-weight: 500; }
+  .li-meta { font-size: 11px; color: var(--text2); margin-top: 3px; line-height: 1.6; }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 20px; font-weight: 500; white-space: nowrap; }
+  .badge-nap2 { background: var(--blue-bg); color: var(--blue); }
+  .badge-nap3 { background: var(--amber-bg); color: var(--amber); }
+  .badge-nap4 { background: #EAF3DE; color: #3B6D11; }
+  .empty { text-align: center; padding: 40px 20px; color: var(--text3); font-size: 13px; }
+
+  /* ── CONFIG ── */
+  .cfg-card {
+    background: var(--surface2); border-radius: var(--radius-lg);
+    border: 0.5px solid var(--border); padding: 16px; margin-bottom: 16px;
+  }
+  .cfg-card h3 { font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+  .time-edit-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .time-edit-row input { flex: 1; }
+  .btn-sm { font-size: 11px; padding: 5px 10px; border: 0.5px solid var(--border2); background: var(--surface); color: var(--text2); }
+  .btn-sm-danger { border-color: var(--red-border); color: var(--red); background: var(--red-bg); }
+  .code-block {
+    background: #1A1A18; color: #C8F0DF; border-radius: var(--radius);
+    padding: 12px 14px; font-family: var(--mono); font-size: 11px;
+    line-height: 1.7; white-space: pre-wrap; word-break: break-all;
+    margin: 10px 0;
+  }
+  .tip {
+    background: var(--amber-bg); border: 0.5px solid #FAC775;
+    border-radius: var(--radius); padding: 10px 14px;
+    font-size: 12px; color: #633806; margin-top: 10px; line-height: 1.6;
+  }
+  .tip-green { background: var(--green-bg); border-color: var(--green-border); color: #085041; }
+  .tip-blue { background: var(--blue-bg); border-color: #B5D4F4; color: #0C447C; }
+  .steps { display: flex; flex-direction: column; gap: 14px; }
+  .step { display: flex; gap: 12px; }
+  .step-num {
+    width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 500; color: var(--text2); flex-shrink: 0; margin-top: 1px;
+  }
+  .step-content { flex: 1; }
+  .step-title { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+  .step-desc { font-size: 12px; color: var(--text2); line-height: 1.6; }
+
+  @media (max-width: 600px) {
+    .header { padding: 12px 16px; }
+    .nav { padding: 12px 16px 0; }
+    .content { margin: 0 16px 16px; padding: 14px; }
+    .tab { padding: 7px 12px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-brand">
+    <div class="header-icon">💻</div>
+    <div>
+      <div class="header-title">Portal de Agendamento de Notebooks</div>
+      <div class="header-sub">Gerenciamento de uso em sala de aula</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div id="sync-badge" class="sync-badge sync-loading"><span class="spinner"></span> Conectando...</div>
+    <select id="nap-select" onchange="switchNap(this.value)">
+      <option value="NAP2">NAP 2</option>
+      <option value="NAP3">NAP 3</option>
+      <option value="NAP4">NAP 4</option>
+    </select>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="tab active" onclick="showView('agenda')" id="tab-agenda">📅 Agenda semanal</div>
+  <div class="tab" onclick="showView('list')" id="tab-list">📋 Agendamentos</div>
+  <div class="tab" onclick="showView('config')" id="tab-config">⚙️ Configurações</div>
+  <div class="tab" onclick="showView('firebase')" id="tab-firebase">🔗 Sincronização</div>
+</div>
+
+<div class="content" id="main-content"></div>
+<div id="modal-container"></div>
+
+<script>
+/* ── DADOS PADRÃO ── */
+const NAPS_DEFAULT = {
+  NAP2: { label:'NAP 2', notebooks:26, color:'badge-nap2', email:'' },
+  NAP3: { label:'NAP 3', notebooks:38, color:'badge-nap3', email:'' },
+  NAP4: { label:'NAP 4', notebooks:41, color:'badge-nap4', email:'' }
+};
+const TIMES_DEFAULT = [
+  '07h15 - 08h05','08h05 - 08h55','08h55 - 09h45','09h45 - 10h35',
+  '⏸ Intervalo (10h35 - 10h55)',
+  '10h55 - 11h45','11h45 - 12h35',
+  '⏸ Almoço (12h35 - 13h00)',
+  '13h00 - 13h50','13h50 - 14h40','14h40 - 15h30','15h30 - 16h20','16h20 - 17h10'
+];
+const DAYS = ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const SEG_SUGGESTIONS = [
+  '1º ano','2º ano','3º ano','4º ano','5º ano',
+  '6º ano','7º ano','8º ano','9º ano',
+  '1º EM','2º EM','3º EM','Reforço','Projeto especial','Evento'
+];
+
+/* ── ESTADO ── */
+let NAPS  = JSON.parse(localStorage.getItem('nb_naps')  || 'null') || JSON.parse(JSON.stringify(NAPS_DEFAULT));
+let TIMES = JSON.parse(localStorage.getItem('nb_times') || 'null') || [...TIMES_DEFAULT];
+let bookings = [];
+let curNap = 'NAP2', curView = 'agenda', curWeek = 0;
+let useFirebase = false, db = null, unsub = null;
+let fbConfig = JSON.parse(localStorage.getItem('nb_fbconfig') || 'null');
+
+/* ── SEMANAS ── */
+function buildWeeks() {
+  const weeks = [];
+  let d = new Date('2026-02-09');
+  const end = new Date('2050-12-31');
+  while (d <= end) {
+    weeks.push({ start: new Date(d), end: new Date(d.getTime() + 5*86400000) });
+    d.setDate(d.getDate() + 7);
+  }
+  return weeks;
+}
+const ALL_WEEKS = buildWeeks();
+
+function fmt(d) { return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'}); }
+function isBreak(t) { return t.startsWith('⏸'); }
+
+/* ── HELPERS BOOKING ── */
+function cellBookings(nap,w,d,t) { return bookings.filter(b=>b.nap===nap&&b.week===w&&b.day===d&&b.time===t); }
+function cellQty(nap,w,d,t)      { return cellBookings(nap,w,d,t).reduce((s,b)=>s+b.qty,0); }
+
+/* ── PERSISTÊNCIA LOCAL ── */
+function savePref()  { localStorage.setItem('nb_naps',JSON.stringify(NAPS)); localStorage.setItem('nb_times',JSON.stringify(TIMES)); }
+function saveLocal() { localStorage.setItem('nb_local',JSON.stringify(bookings)); }
+function loadLocal() { bookings = JSON.parse(localStorage.getItem('nb_local')||'[]'); }
+
+/* ── UI ── */
+function switchNap(v) { curNap = v; render(); }
+function showView(v)  {
+  curView = v;
+  ['agenda','list','config','firebase'].forEach(t => {
+    document.getElementById('tab-'+t).className = 'tab' + (t===v?' active':'');
+  });
+  render();
+}
+function setSyncBadge(state) {
+  const el = document.getElementById('sync-badge');
+  if (!el) return;
+  if (state==='ok')      { el.className='sync-badge sync-ok';      el.innerHTML='✓ Sincronizado'; }
+  else if (state==='err'){ el.className='sync-badge sync-err';     el.innerHTML='⚠ Offline (local)'; }
+  else                   { el.className='sync-badge sync-loading'; el.innerHTML='<span class="spinner"></span> Conectando...'; }
+}
+
+/* ── FIREBASE ── */
+async function initFirebase(cfg) {
+  try {
+    if (typeof firebase === 'undefined') throw new Error('SDK ausente');
+    if (firebase.apps.length) firebase.apps.forEach(a => a.delete());
+    const app = firebase.initializeApp(cfg);
+    db = firebase.firestore(app);
+    await db.collection('bookings').limit(1).get();
+    useFirebase = true;
+    setSyncBadge('ok');
+    startListener();
+    return true;
+  } catch(e) {
+    useFirebase = false; db = null;
+    setSyncBadge('err');
+    loadLocal(); render();
+    return false;
+  }
+}
+function startListener() {
+  if (!db) return;
+  if (unsub) unsub();
+  unsub = db.collection('bookings').onSnapshot(snap => {
+    bookings = snap.docs.map(d => ({id:d.id, ...d.data()}));
+    setSyncBadge('ok');
+    render();
+  }, () => setSyncBadge('err'));
+}
+function loadFirebaseSDK() {
+  return new Promise(res => {
+    if (typeof firebase !== 'undefined') { res(); return; }
+    const s1 = document.createElement('script');
+    s1.src = 'https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-app-compat.min.js';
+    s1.onload = () => {
+      const s2 = document.createElement('script');
+      s2.src = 'https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-firestore-compat.min.js';
+      s2.onload = res;
+      document.head.appendChild(s2);
+    };
+    document.head.appendChild(s1);
+  });
+}
+
+/* ── RENDER PRINCIPAL ── */
+function render() {
+  const el = document.getElementById('main-content');
+  if (!el) return;
+  if (curView==='agenda')   el.innerHTML = renderAgenda();
+  else if (curView==='list')     el.innerHTML = renderList();
+  else if (curView==='config')   el.innerHTML = renderConfig();
+  else                           el.innerHTML = renderFirebase();
+}
+
+/* ── AGENDA ── */
+function renderAgenda() {
+  const nap  = NAPS[curNap];
+  const week = ALL_WEEKS[curWeek];
+  const wbks = bookings.filter(b=>b.nap===curNap&&b.week===curWeek);
+
+  const chips = `<div class="info-bar">
+    <div class="chip"><div class="lbl">Ambiente</div><div class="val">${nap.label}</div></div>
+    <div class="chip"><div class="lbl">Notebooks disponíveis</div><div class="val green">${nap.notebooks}</div></div>
+    <div class="chip"><div class="lbl">Agendamentos na semana</div><div class="val">${wbks.length}</div></div>
+    <div class="chip"><div class="lbl">Notebooks reservados</div><div class="val">${wbks.reduce((s,b)=>s+b.qty,0)}</div></div>
+  </div>`;
+
+  const yr   = week.start.getFullYear();
+  const yrs  = [...new Set(ALL_WEEKS.map(w=>w.start.getFullYear()))];
+  const yrOpts = yrs.map(y=>`<option value="${y}" ${y===yr?'selected':''}>${y}</option>`).join('');
+  const wksYr  = ALL_WEEKS.map((w,i)=>({...w,i})).filter(w=>w.start.getFullYear()===yr);
+  const wkOpts = wksYr.map(w=>`<option value="${w.i}" ${w.i===curWeek?'selected':''}>${fmt(w.start)} a ${fmt(w.end)}</option>`).join('');
+
+  const weekSel = `<div class="week-row">
+    <span class="lbl-sm">Ano:</span>
+    <select style="width:80px" onchange="changeYear(+this.value)">${yrOpts}</select>
+    <span class="lbl-sm">Semana:</span>
+    <select onchange="curWeek=+this.value;render()">${wkOpts}</select>
+  </div>`;
+
+  const dayHeaders = DAYS.map((d,i)=>{
+    const dd = new Date(week.start); dd.setDate(dd.getDate()+i);
+    return `<div class="dh">${d}<br><span style="font-weight:400;opacity:.65;font-size:10px">${fmt(dd)}</span></div>`;
+  }).join('');
+
+  const rows = TIMES.map(t => {
+    if (isBreak(t)) {
+      const breaks = DAYS.map(()=>`<div class="cell break-row"></div>`).join('');
+      return `<div class="time-row"><div class="time-lbl" style="font-style:italic;opacity:.55;font-size:9px">${t.replace('⏸ ','')}</div>${breaks}</div>`;
+    }
+    const cells = DAYS.map((_,di) => {
+      const bks   = cellBookings(curNap,curWeek,di,t);
+      const total = bks.reduce((s,b)=>s+b.qty,0);
+      const full  = total >= nap.notebooks;
+      if (bks.length) {
+        const b = bks[0], extra = bks.length>1?` +${bks.length-1}`:'';
+        return `<div class="cell booked" onclick="openEdit('${b.id}')">
+          <div class="bname">${b.professor}${extra}</div>
+          <div class="bseg">${b.segment}</div>
+          <div class="bqty">${total}/${nap.notebooks}</div>
+        </div>`;
+      }
+      return `<div class="cell${full?' full':''}" onclick="${full?'':'openNew('+curWeek+','+di+',`'+t+'`)'}">
+        ${full?'<div class="full-lbl">Limite atingido</div>':'<div class="hint">+ Agendar</div>'}
+      </div>`;
+    }).join('');
+    return `<div class="time-row"><div class="time-lbl">${t}</div>${cells}</div>`;
+  }).join('');
+
+  return chips + weekSel + `<div class="grid-wrap"><div class="day-header"><div></div>${dayHeaders}</div><div class="time-grid">${rows}</div></div>`;
+}
+
+function changeYear(yr) {
+  const idx = ALL_WEEKS.findIndex(w=>w.start.getFullYear()===yr);
+  if (idx >= 0) { curWeek = idx; render(); }
+}
+
+/* ── LISTA ── */
+function renderList() {
+  const yr   = ALL_WEEKS[curWeek]?.start.getFullYear() || 2026;
+  const wksYr = ALL_WEEKS.map((w,i)=>({...w,i})).filter(w=>w.start.getFullYear()===yr);
+  const wkOpts = `<option value="">Todas as semanas</option>` + wksYr.map(w=>`<option value="${w.i}">${fmt(w.start)} a ${fmt(w.end)}</option>`).join('');
+  const nap = NAPS[curNap];
+
+  const filterBar = `<div class="filter-row">
+    <select id="fl-week" onchange="renderListBody()">${wkOpts}</select>
+    <select id="fl-day"  onchange="renderListBody()"><option value="">Todos os dias</option>${DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select>
+  </div>`;
+
+  setTimeout(renderListBody, 0);
+  return filterBar + `<div id="list-body"><div class="empty">Carregando…</div></div>`;
+}
+
+function renderListBody() {
+  const el  = document.getElementById('list-body');
+  if (!el) return;
+  const wv  = document.getElementById('fl-week')?.value || '';
+  const dv  = document.getElementById('fl-day')?.value  || '';
+  const nap = NAPS[curNap];
+  const list = bookings
+    .filter(b=>b.nap===curNap && (wv===''||b.week===+wv) && (dv===''||b.day===+dv))
+    .sort((a,b)=>a.week-b.week||a.day-b.day);
+  if (!list.length) { el.innerHTML=`<div class="empty">Nenhum agendamento encontrado</div>`; return; }
+  el.innerHTML = `<div class="view-list">${list.map(b=>{
+    const w = ALL_WEEKS[b.week]; if(!w) return '';
+    const dd = new Date(w.start); dd.setDate(dd.getDate()+b.day);
+    return `<div class="list-item">
+      <div>
+        <div class="li-name">${b.professor}</div>
+        <div class="li-meta">${DAYS[b.day]}, ${fmt(dd)} · ${b.time}<br>${b.segment}${b.subject?' · '+b.subject:''} · ${b.qty} notebook(s)</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+        <span class="badge ${nap.color}">${nap.label}</span>
+        <button class="btn-sm" onclick="openEdit('${b.id}')">Editar</button>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+/* ── CONFIG ── */
+function renderConfig() {
+  const timeRows = TIMES.map((t,i)=>`
+    <div class="time-edit-row">
+      <input id="time-${i}" value="${t}">
+      <button class="btn-sm btn-sm-danger" onclick="removeTime(${i})">Remover</button>
+    </div>`).join('');
+
+  return `
+  <div class="cfg-card">
+    <h3>Notebooks disponíveis por ambiente</h3>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      ${Object.entries(NAPS).map(([k,v])=>`
+        <div style="flex:1;min-width:150px">
+          <div style="font-size:12px;color:var(--text2);margin-bottom:5px">${v.label}</div>
+          <div style="display:flex;gap:6px">
+            <input type="number" id="nb-${k}" value="${v.notebooks}" min="1" max="500" style="width:80px">
+            <button class="btn-sm" onclick="saveNotebooks('${k}')">Salvar</button>
+          </div>
+        </div>`).join('')}
+    </div>
+  </div>
+
+  <div class="cfg-card">
+    <h3>E-mail dos responsáveis</h3>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      ${Object.entries(NAPS).map(([k,v])=>`
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span style="font-size:12px;font-weight:500;min-width:55px">${v.label}</span>
+          <input type="email" id="em-${k}" value="${v.email||''}" placeholder="email@escola.com.br" style="flex:1;min-width:180px">
+          <button class="btn-sm" onclick="saveEmail('${k}')">Salvar</button>
+        </div>`).join('')}
+    </div>
+    <div style="font-size:11px;color:var(--text3);margin-top:10px">Usado pelo Google Apps Script para notificações automáticas.</div>
+  </div>
+
+  <div class="cfg-card">
+    <h3>Horários disponíveis</h3>
+    <div id="time-list">${timeRows}</div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <input id="new-time" placeholder="Ex: 17h10 - 18h00" style="flex:1">
+      <button class="btn-sm" onclick="addTime()">+ Adicionar</button>
+    </div>
+    <div style="margin-top:8px">
+      <button class="btn-sm" onclick="saveTimes()">💾 Salvar horários</button>
+    </div>
+    <div id="time-msg" style="margin-top:8px"></div>
+  </div>
+
+  <div class="cfg-card">
+    <h3>Exportar agendamentos</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn-sm" onclick="exportCSV('${curNap}')">Exportar ${NAPS[curNap].label} (CSV)</button>
+      <button class="btn-sm" onclick="exportCSV('ALL')">Exportar tudo (CSV)</button>
+    </div>
+  </div>
+  <div id="cfg-msg"></div>`;
+}
+
+function saveNotebooks(k){
+  const v = +document.getElementById('nb-'+k).value;
+  if(v>0){ NAPS[k].notebooks=v; savePref(); showMsg('cfg-msg','Salvo!','ok'); }
+}
+function saveEmail(k){
+  NAPS[k].email = document.getElementById('em-'+k).value.trim();
+  savePref(); showMsg('cfg-msg','E-mail salvo!','ok');
+}
+function addTime(){
+  const v = document.getElementById('new-time').value.trim();
+  if(v){ TIMES.push(v); render(); }
+}
+function removeTime(i){ TIMES.splice(i,1); render(); }
+function saveTimes(){
+  const inputs = document.querySelectorAll('[id^="time-"]');
+  TIMES = Array.from(inputs).map(el=>el.value.trim()).filter(Boolean);
+  savePref();
+  showMsg('time-msg','Horários salvos!','ok');
+}
+function showMsg(id,msg,type){
+  const el=document.getElementById(id);
+  if(el){ el.innerHTML=`<div class="alert alert-${type}">${msg}</div>`; setTimeout(()=>{ if(el) el.innerHTML=''; },3000); }
+}
+function exportCSV(which){
+  const rows=[['NAP','Semana','Dia','Horário','Professor','Segmento','Matéria','Quantidade']];
+  (which==='ALL'?bookings:bookings.filter(b=>b.nap===which)).forEach(b=>{
+    const w=ALL_WEEKS[b.week]; if(!w)return;
+    const dd=new Date(w.start); dd.setDate(dd.getDate()+b.day);
+    rows.push([NAPS[b.nap]?.label||b.nap,fmt(w.start)+' a '+fmt(w.end),DAYS[b.day]+' '+fmt(dd),b.time,b.professor,b.segment,b.subject||'',b.qty]);
+  });
+  const csv=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download='agendamentos.csv'; a.click();
+}
+
+/* ── FIREBASE VIEW ── */
+function renderFirebase(){
+  const gasCode = `function doPost(e) {
+  var data = JSON.parse(e.postData.contents);
+  var emails = {
+    "NAP2": "${NAPS.NAP2.email||'email-nap2@escola.com.br'}",
+    "NAP3": "${NAPS.NAP3.email||'email-nap3@escola.com.br'}",
+    "NAP4": "${NAPS.NAP4.email||'email-nap4@escola.com.br'}"
+  };
+  var to = emails[data.nap];
+  if (!to) return ContentService.createTextOutput("sem email");
+  var subject = "Novo agendamento - " + data.nap;
+  var body = "Professor: " + data.professor
+    + "\\nSegmento: " + data.segment
+    + "\\nMatéria: " + (data.subject || "-")
+    + "\\nDia: " + data.dayLabel
+    + "\\nHorário: " + data.time
+    + "\\nQuantidade: " + data.qty + " notebooks";
+  MailApp.sendEmail(to, subject, body);
+  return ContentService.createTextOutput("ok");
+}`;
+
+  return `
+  <div class="cfg-card">
+    <h3>🔥 Firebase — sincronização em tempo real</h3>
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><div class="step-content">
+        <div class="step-title">Criar projeto</div>
+        <div class="step-desc">Acesse <a href="https://console.firebase.google.com" target="_blank" style="color:var(--green)">console.firebase.google.com</a> → Criar projeto → desative Google Analytics → Criar.</div>
+      </div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content">
+        <div class="step-title">Criar Firestore Database</div>
+        <div class="step-desc">Menu lateral → <strong>Firestore Database → Criar banco de dados</strong> → Modo de teste → Região <strong>southamerica-east1</strong> (São Paulo).</div>
+      </div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content">
+        <div class="step-title">Copiar credenciais do app Web</div>
+        <div class="step-desc">Configurações do projeto (⚙️) → Seus apps → ícone &lt;/&gt; → Registrar → copie o objeto <code>{ ... }</code> abaixo e cole aqui:</div>
+      </div></div>
+    </div>
+    <textarea id="fb-cfg-input" style="height:110px;font-family:var(--mono);font-size:11px;margin-top:12px" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'>${fbConfig?JSON.stringify(fbConfig,null,2):''}</textarea>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn-sm" onclick="connectFirebase()">Conectar ao Firebase</button>
+      ${fbConfig?`<button class="btn-sm btn-sm-danger" onclick="disconnectFirebase()">Desconectar</button>`:''}
+    </div>
+    <div id="fb-msg" style="margin-top:10px"></div>
+  </div>
+
+  <div class="cfg-card">
+    <h3>📧 Google Apps Script — e-mail automático</h3>
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><div class="step-content">
+        <div class="step-title">Criar o script</div>
+        <div class="step-desc">Acesse <a href="https://script.google.com" target="_blank" style="color:var(--green)">script.google.com</a> → Novo projeto → apague o código existente → cole o código abaixo:</div>
+      </div></div>
+    </div>
+    <div class="code-block">${gasCode.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+    <div class="steps" style="margin-top:10px">
+      <div class="step"><div class="step-num">2</div><div class="step-content">
+        <div class="step-title">Publicar como Web App</div>
+        <div class="step-desc"><strong>Implantar → Nova implantação</strong> → tipo: App da Web → Executar como: Eu → Quem tem acesso: <strong>Qualquer pessoa</strong> → Implantar → autorize as permissões.</div>
+      </div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content">
+        <div class="step-title">Colar a URL aqui</div>
+        <div class="step-desc">Copie a URL gerada (formato: <code>https://script.google.com/macros/s/.../exec</code>) e cole abaixo:</div>
+      </div></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <input id="gas-url" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1;min-width:200px" value="${localStorage.getItem('nb_gasurl')||''}">
+      <button class="btn-sm" onclick="saveGasUrl()">Salvar URL</button>
+    </div>
+    <div id="gas-msg" style="margin-top:8px"></div>
+    <div class="tip tip-green" style="margin-top:10px">Configure os e-mails dos responsáveis em <strong>Configurações → E-mail dos responsáveis</strong>. Notificações são enviadas a cada novo agendamento criado.</div>
+  </div>`;
+}
+
+function connectFirebase(){
+  const raw = document.getElementById('fb-cfg-input').value.trim();
+  let cfg;
+  try { cfg = JSON.parse(raw); } catch(e) {
+    showMsg('fb-msg','JSON inválido. Verifique o formato.','err'); return;
+  }
+  fbConfig = cfg;
+  localStorage.setItem('nb_fbconfig', JSON.stringify(cfg));
+  showMsg('fb-msg','Conectando…','ok');
+  loadFirebaseSDK().then(()=>initFirebase(cfg)).then(ok=>{
+    showMsg('fb-msg', ok
+      ? 'Conectado com sucesso! Dados sincronizados em tempo real.'
+      : 'Falha na conexão. Verifique as credenciais e as regras do Firestore.', ok?'ok':'err');
+    if(ok) render();
+  });
+}
+function disconnectFirebase(){
+  if(unsub){ unsub(); unsub=null; }
+  useFirebase=false; db=null; fbConfig=null;
+  localStorage.removeItem('nb_fbconfig');
+  setSyncBadge('err');
+  loadLocal(); render();
+}
+function saveGasUrl(){
+  localStorage.setItem('nb_gasurl', document.getElementById('gas-url').value.trim());
+  showMsg('gas-msg','URL salva!','ok');
+}
+
+/* ── MODAL ── */
+function openNew(weekIdx,dayIdx,time){ showModal({weekIdx,dayIdx,time,existing:null}); }
+function openEdit(id){ const b=bookings.find(x=>x.id===id); if(b) showModal({weekIdx:b.week,dayIdx:b.day,time:b.time,existing:b}); }
+
+function showModal({weekIdx,dayIdx,time,existing}){
+  const nap  = NAPS[curNap];
+  const week = ALL_WEEKS[weekIdx];
+  const dd   = new Date(week.start); dd.setDate(dd.getDate()+dayIdx);
+  const exQ  = existing ? existing.qty : 0;
+  const used = cellQty(curNap,weekIdx,dayIdx,time) - exQ;
+  const maxA = nap.notebooks - used;
+  const segOpts = SEG_SUGGESTIONS.map(s=>`<div class="combo-opt" onmousedown="pickCombo('${s}')">${s}</div>`).join('');
+
+  document.getElementById('modal-container').innerHTML = `
+  <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <div class="modal-title">${existing?'Editar agendamento':'Novo agendamento'}</div>
+      <div class="modal-context">${nap.label} &middot; ${DAYS[dayIdx]}, ${fmt(dd)} &middot; ${time}</div>
+      <div id="modal-alert"></div>
+      <div class="form-row"><label>Professor(a)</label><input id="m-prof" type="text" placeholder="Nome do professor" value="${existing?existing.professor:''}"></div>
+      <div class="form-row">
+        <label>Segmento / Turma <span style="font-size:10px;color:var(--text3)">(selecione ou digite livremente)</span></label>
+        <div class="combo-wrap">
+          <input id="m-seg" type="text" placeholder="Ex: 7º ano, Reforço, Evento..." value="${existing?existing.segment:''}" autocomplete="off" oninput="filterCombo(this)" onfocus="openCombo()" onblur="setTimeout(closeCombo,200)">
+          <div class="combo-list" id="combo-list">${segOpts}</div>
+        </div>
+      </div>
+      <div class="form-row"><label>Matéria / Disciplina</label><input id="m-subj" type="text" placeholder="Ex: Matemática, Português..." value="${existing?existing.subject||'':''}"></div>
+      <div class="form-row">
+        <label>Quantidade de notebooks</label>
+        <input id="m-qty" type="number" min="1" max="${maxA}" value="${existing?existing.qty:1}">
+        <div class="form-hint">Disponível nesse horário: <strong>${maxA}</strong> de ${nap.notebooks}</div>
+      </div>
+      <div class="btn-row">
+        ${existing?`<button class="btn-del" onclick="deleteBooking('${existing.id}')">Excluir</button>`:''}
+        <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+        <button class="btn-save" onclick="saveBooking(${weekIdx},${dayIdx},'${time.replace(/'/g,"\\'")}','${existing?existing.id:''}')">Salvar</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function filterCombo(inp){
+  const v = inp.value.toLowerCase();
+  document.querySelectorAll('.combo-opt').forEach(el=>{
+    el.style.display = el.textContent.toLowerCase().includes(v)?'':'none';
+  });
+  openCombo();
+}
+function openCombo(){ const el=document.getElementById('combo-list'); if(el) el.classList.add('open'); }
+function closeCombo(){ const el=document.getElementById('combo-list'); if(el) el.classList.remove('open'); }
+function pickCombo(v){ const el=document.getElementById('m-seg'); if(el){ el.value=v; closeCombo(); } }
+function closeModal(){ document.getElementById('modal-container').innerHTML=''; }
+
+async function saveBooking(weekIdx,dayIdx,time,existingId){
+  const prof = document.getElementById('m-prof').value.trim();
+  const seg  = document.getElementById('m-seg').value.trim();
+  const subj = document.getElementById('m-subj').value.trim();
+  const qty  = +document.getElementById('m-qty').value;
+  const nap  = NAPS[curNap];
+
+  if(!prof){ showModal_alert('Informe o nome do professor.'); return; }
+  if(!seg){  showModal_alert('Informe o segmento/turma.');   return; }
+  if(qty<1){ showModal_alert('Quantidade mínima é 1.');      return; }
+
+  const exQ  = existingId ? (bookings.find(b=>b.id===existingId)||{qty:0}).qty : 0;
+  const used = cellQty(curNap,weekIdx,dayIdx,time) - exQ;
+  if(used+qty > nap.notebooks){
+    showModal_alert(`Limite excedido! Disponíveis: ${nap.notebooks-used}. Solicitado: ${qty}.`); return;
+  }
+
+  const week = ALL_WEEKS[weekIdx];
+  const dd   = new Date(week.start); dd.setDate(dd.getDate()+dayIdx);
+  const entry = { nap:curNap, week:weekIdx, day:dayIdx, time, professor:prof, segment:seg, subject:subj, qty, dayLabel:DAYS[dayIdx]+' '+fmt(dd) };
+
+  if(useFirebase && db){
+    if(existingId) await db.collection('bookings').doc(existingId).set(entry);
+    else           await db.collection('bookings').add(entry);
+  } else {
+    if(existingId) bookings = bookings.filter(b=>b.id!==existingId);
+    bookings.push({ id: Date.now()+'', ...entry });
+    saveLocal(); render();
+  }
+
+  const gasUrl = localStorage.getItem('nb_gasurl');
+  if(gasUrl && !existingId){
+    fetch(gasUrl, {method:'POST', body:JSON.stringify(entry)}).catch(()=>{});
+  }
+  closeModal();
+}
+
+function showModal_alert(msg){
+  const el=document.getElementById('modal-alert');
+  if(el) el.innerHTML=`<div class="alert alert-err">${msg}</div>`;
+}
+
+async function deleteBooking(id){
+  if(!confirm('Excluir este agendamento?')) return;
+  if(useFirebase && db) await db.collection('bookings').doc(id).delete();
+  else { bookings=bookings.filter(b=>b.id!==id); saveLocal(); render(); }
+  closeModal();
+}
+
+/* ── INIT ── */
+loadLocal();
+setSyncBadge('err');
+if(fbConfig){
+  loadFirebaseSDK().then(()=>initFirebase(fbConfig));
+}
+render();
+</script>
+</body>
+</html>
